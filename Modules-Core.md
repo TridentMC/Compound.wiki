@@ -1,0 +1,5 @@
+The core module for Compound, this module **must be included** in your project for any other Compound module to function properly.
+
+Core provides small utility methods and data structures that are common across more than one Compound module.
+
+At the time of writing the main feature of the core module is to assist with reflection, providing two classes that allow you to reference private fields or methods on an existing class. Instead of storing references to the Field or Method using Java's reflection API you instead create an instance of Compound's [WrappedField](https://github.com/TridentMC/Compound/blob/1.16/src/main/java/com/tridevmc/compound/core/reflect/WrappedField.java) or [WrappedMethod](https://github.com/TridentMC/Compound/blob/1.16/src/main/java/com/tridevmc/compound/core/reflect/WrappedMethod.java). You can find a member by providing its name and optionally any aliases that it may fall under during runtime.
