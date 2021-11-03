@@ -6,6 +6,6 @@ Compound is intended to be shaded into a project at compile time and not to be i
 
 To reduce file sizes when adding Compound to your codebase the project has been split into different modules that are all published as an independent artifact on the [Trident Maven](https://repo.tridevmc.com/com/tridevmc/compound/).
 
-For information about each module included in Compound see the [[Modules|modules]] page.
+For information about each module included in Compound see the [[Modules|Modules]] page.
 
-If you aren't sure how to shade a library into your existing codebase please see the [[Adding Compound|adding-compound]] page.
+If you aren't sure how to shade a library into your existing codebase please see the [[Adding Compound|Adding Compound]] page.
