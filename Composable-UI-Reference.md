@@ -35,12 +35,12 @@ enforceable.
 
 ### Base classes
 
-- **`BaseElement`** — implements `IElementInternal`; stores the node reference, supplies `getBounds()`,
+- **`Element`** — implements `IElementInternal`; stores the node reference, supplies `getBounds()`,
   `getNode()`, `setNode()`, and default no-op lifecycle. Concrete elements implement `measure` and
   `place`.
-- **`BasePrimitiveElement`** — adds a final `draw(IScreenContext)` that wraps your
+- **`PrimitiveElement`** — adds a final `draw(IScreenContext)` that wraps your
   `drawElement(IScreenContext, Bounds)` with visibility handling, and an empty `place`.
-- **`BaseContainer`** — minimal base for container elements.
+- **`Container`** — minimal base for container elements.
 
 ---
 
@@ -103,7 +103,7 @@ A composable publishes `public static final SlotKey` constants for the regions i
 override:
 
 ```java
-public class MyPanel extends BaseElement implements IComposableElement {
+public class MyPanel extends Element implements IComposableElement {
     public static final SlotKey HEADER_SLOT = new SlotKey("header");
     public static final SlotKey CONTENT_SLOT = new SlotKey("content");
 
@@ -260,6 +260,10 @@ value.setImmediate(0f);      // jump without animating
 scope.retainAnimation(value); // only when keeping it across compositions
 ```
 
+`AnimatedState<T>` retains the generic `State<T>` contract, so numeric values are boxed
+at that boundary. A drawing `IntSupplier` or `DoubleSupplier` can adapt `animation::get`
+by unboxing; primitive supplier signatures do not remove boxing inside generic state.
+
 `Interpolators` provides `FLOAT`, `INT`, `COLOR`. `Easing` provides `LINEAR`, `EASE_IN`,
 `EASE_OUT`, `EASE_IN_OUT`, `EASE_IN_CUBIC`, `EASE_OUT_CUBIC`, `EASE_IN_OUT_CUBIC`,
 `EASE_IN_OUT_SINE`, `EASE_OUT_QUART`, `EASE_IN_OUT_QUART`, and `STEP`.
@@ -308,18 +312,21 @@ Events dispatch from the deepest hit node outward (target → parent → ...) un
 ### Primitive
 
 ```java
-public class Circle extends BasePrimitiveElement {
-    private final Supplier<Integer> color;
-    private final Supplier<Float> radius;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
 
-    public Circle(Supplier<Integer> color, Supplier<Float> radius) {
+public class Circle extends PrimitiveElement {
+    private final IntSupplier color;
+    private final DoubleSupplier radius;
+
+    public Circle(IntSupplier color, DoubleSupplier radius) {
         this.color = color;
         this.radius = radius;
     }
 
     @Override
     public Size measure(Constraints constraints, LayoutProperties props, List<Size> children) {
-        int diameter = (int) (radius.get() * 2);
+        int diameter = (int) (radius.getAsDouble() * 2);
         return new Size(
             Math.min(diameter, constraints.maxWidth()),
             Math.min(diameter, constraints.maxHeight()));
@@ -327,7 +334,16 @@ public class Circle extends BasePrimitiveElement {
 
     @Override
     protected void drawElement(IScreenContext context, Bounds bounds) {
-        // draw using context.drawRect / drawSprite / drawText / ...
+        double r = Math.max(0, Math.min(radius.getAsDouble(),
+                Math.min(bounds.width(), bounds.height()) / 2.0));
+        float centerX = bounds.x() + bounds.width() / 2.0f;
+        float centerY = bounds.y() + bounds.height() / 2.0f;
+        int argb = color.getAsInt();
+        for (int y = (int) Math.ceil(-r); y < r; y++) {
+            double rowOffset = y + 0.5;
+            float halfWidth = (float) Math.sqrt(Math.max(0, r * r - rowOffset * rowOffset));
+            context.drawRect(centerX - halfWidth, centerY + y, halfWidth * 2, 1, argb);
+        }
     }
 }
 ```
@@ -341,7 +357,7 @@ return one `Bounds` per child.
 ### Composable
 
 ```java
-public class Card extends BaseElement implements IComposableElement {
+public class Card extends Element implements IComposableElement {
     public static final SlotKey CONTENT_SLOT = new SlotKey("content");
     public static final SlotKey ACTIONS_SLOT = new SlotKey("actions");
 
@@ -405,7 +421,7 @@ for external binding, and listener registration methods.
 ### Stateful component
 
 ```java
-public class Counter extends BaseElement implements IComposableElement {
+public class Counter extends Element implements IComposableElement {
     private final State<Integer> count = State.of(0);
 
     @Override
@@ -474,7 +490,7 @@ scope.e(new Column(), column -> {
 ### Animated layout
 
 ```java
-public class AnimatedAccordion extends BaseElement implements IComposableElement {
+public class AnimatedAccordion extends Element implements IComposableElement {
     private final State<Boolean> expanded = State.of(false);
     private AnimatedState<Float> height;
 

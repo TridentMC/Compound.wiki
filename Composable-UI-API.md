@@ -301,10 +301,10 @@ scope.e(new Grid(9, 0, 0), grid -> {
 
 | Element | Constructors | Notes |
 |---|---|---|
-| `Rect` | `Rect(int color)`, `Rect(Supplier<Integer> color)` | Solid fill (ARGB) |
-| `GradientRect` | `GradientRect(int top, int bottom)`, `GradientRect(Supplier<Integer> top, Supplier<Integer> bottom)` | Vertical gradient |
+| `Rect` | `Rect(int color)`, `Rect(IntSupplier color)` | Solid fill (ARGB) |
+| `GradientRect` | `GradientRect(int top, int bottom)`, `GradientRect(IntSupplier top, IntSupplier bottom)` | Vertical gradient |
 | `Sprite` | `Sprite(IScreenSprite)`, `Sprite(Supplier<IScreenSprite>)` | `setSprite` / `setSpriteSupplier`; sprite carries its own stretch/tile/nine-slice writer |
-| `Text` | `Text(Component)`, `Text(Component, int color)`, `Text(Supplier<Component>, Supplier<Integer>, Supplier<Boolean> shadow)` | `setColor`, `setShadow`, `setWrap`; compose a `Rect` behind text for selection highlighting |
+| `Text` | `Text(Component)`, `Text(Component, int color)`, `Text(Supplier<Component>, IntSupplier, BooleanSupplier shadow)` | `setColor`, `setShadow`, `setWrap`; compose a `Rect` behind text for selection highlighting |
 | `Spacer` | `Spacer()` (flexible), `Spacer(int w, int h)` | Occupies space, draws nothing |
 | `ItemDisplay` | `ItemDisplay(ItemStack)`, `ItemDisplay(Supplier<ItemStack>)`, `ItemDisplay(Supplier<ItemStack>, Supplier<String> countOverride)` | Renders an item stack |
 
@@ -313,12 +313,12 @@ scope.e(new Grid(9, 0, 0), grid -> {
 Each exposes a simple setter API via `scope.getElement()` and, where noted, `SlotKey` constants for
 `fillSlot`.
 
-| Element | Constructors | Slots | Selected API |
+| Element | Construction | Slots | Selected API |
 |---|---|---|---|
-| `Label` | `Label(Component)`, `(Component, int color)`, `(Component, int color, boolean shadow)`, plus `Supplier` overloads | — | `setText`, `setColor`, `setShadow`, and supplier variants |
+| `Label` | `Label(Component)`, `(Component, int color)`, `(Component, int color, boolean shadow)`, plus `Supplier<Component>`, `IntSupplier`, and `BooleanSupplier` overloads | — | `setText`, `setColor`, `setShadow`, and supplier variants |
 | `Panel` | `Panel()`, `Panel(IScreenSprite)`, `Panel(Supplier<IScreenSprite>)` | `CONTENT_SLOT` | `setSprite` |
 | `Button` | `Button()`, `Button(boolean enabled)`, `Button(boolean enabled, boolean visible)` | `CONTENT_SLOT` | `addPressListener`, `addHoverListener`, `setEnabled`, `setVisible`, state getters |
-| `Surface` | `Surface(int bg)`, `Surface(int bg, int border, int borderWidth)`, `Supplier` variants | `CONTENT_SLOT` | — |
+| `Surface` | `Surface(int bg)`, `Surface(int bg, int border, int borderWidth)`, `IntSupplier` variants | `CONTENT_SLOT` | — |
 | `Divider` | `Divider()`, `Divider(int color)`, `Divider(int color, int thickness)` | — | `setColor`, `setThickness` |
 | `ScrollArea` | `ScrollArea()`, `ScrollArea(Direction)` | `CONTENT_SLOT` | `direction`, `scrollbarStyle`, `scrollSpeed`, `showScrollbar`, `scrollTo`, `getScrollXState`/`getScrollYState`, `getMaxScrollX`/`getMaxScrollY` |
 | `Accordion` | `Accordion(Component title[, boolean expanded])` | `CONTENT_SLOT` | `setExpanded`, `isExpanded`, `setOnExpandedChanged` |
@@ -332,13 +332,13 @@ Each exposes a simple setter API via `scope.getElement()` and, where noted, `Slo
 | `ProgressBar` | `ProgressBar()` | — | `setProgress`, `setProgress(current, max)`, `setIndeterminate`, `setShowFraction`, `setShowPercentage`, `setLabel`, `setLabelFormatter`, `setOnCompleted` |
 | `Dropdown<T>` | `Dropdown(List<T> options)`, `Dropdown(List<T> options, T selected)` | — | `setSelected`, `setOnSelectionChanged`, `setDisplayTextProvider`, `setPlaceholder`, `setMaxVisibleItems`, `setOnOpen`/`setOnClose`, `getSelected` |
 | `ListView<T>` | `ListView()` | — | `setItems`, `addItem`, `removeItem`, `setSelectedIndex`, `setOnSelectionChanged`, `setDisplayTextProvider`, `setItemHeight`, `setMaxVisibleItems`, `getSelected` |
-| `ListItem` | `ListItem(Component label, Supplier<Boolean> selected, Supplier<Boolean> hovered, Supplier<Integer> selBg, Supplier<Integer> hovBg, Supplier<Integer> selText, Supplier<Integer> text)` | — | `setClickHandler`, `setHoverHandlers` |
-| `RadioButton` | `RadioButton(boolean selected, int outer, int inner)`, `Supplier` variant | — | — |
+| `ListItem` | `ListItem.builder(Component).build()` | None | Builder: `selected(BooleanSupplier)`, `hovered(BooleanSupplier)`, `selectedBackgroundColor(IntSupplier)`, `hoveredBackgroundColor(IntSupplier)`, `selectedTextColor(IntSupplier)`, `defaultTextColor(IntSupplier)`; row: `setClickHandler`, `setHoverHandlers` |
+| `RadioButton` | `RadioButton(boolean selected, int outer, int inner)`, `(BooleanSupplier, IntSupplier, IntSupplier)` | — | — |
 | `RadioButtonGroup` | `RadioButtonGroup()` | — | `addOption`, `removeOption`, `setSelectedIndex`, `setOnSelectionChanged`, `setOptionSpacing` |
 | `Tabs` | `Tabs()` | — | `addTab(label, content[, enabled])`, `removeTab`, `setSelectedTab`, `setTabEnabled`, `setOnTabChanged` |
-| `Modal` | `Modal(Component title)`, `Modal(Component title, Component message)` | — | `addButton`, `clearButtons`, `show`, `close`, `setSize`, `setTitle`, `setMessage`, `setOnClose` |
+| `Modal` | `Modal(Component title)`, `Modal(Component title, Component message)` | `CONTENT_SLOT` | `addButton`, `clearButtons`, `show`, `close`, `setSize`, `setTitle`, `setMessage`, `setOnClose` |
 | `ContextMenu` | `ContextMenu()` | — | `addItem`, `addSeparator`, `clearItems`, `show(x, y)`, `hide` |
-| `Tooltip` | `Tooltip(Component)`, `Tooltip(Supplier<Component>)` | — | `setDelay`, `setMaxWidth`, `setOnShow`, `setOnHide` |
+| `Tooltip` | `Tooltip(Component)`, `Tooltip(Supplier<Component>)` | `CONTENT_SLOT` | `setDelay`, `setMaxWidth`, `setOnShow`, `setOnHide` |
 | `TreeView<T>` | `TreeView()` | — | `getRoot().addChild(value[, config])`, `setDisplayTextProvider`, `setOnSelectionChanged`, `setItemHeight`, `setEnabled` |
 | `InventorySlot` | `InventorySlot(AbstractContainerMenu menu, int slotIndex)`, `InventorySlot(Slot vanillaSlot)` | — | Managed automatically; `setDisplayStack`, `setDrawOverlay`, `setDrawUnderlay`, `reset` |
 
@@ -432,6 +432,11 @@ draw time (draw-only, cheapest) or `bindLayout` them when they change size/posit
 animated value re-measures the affected subtree once per game tick; smoothness comes from
 `get(partialTicks)` at draw time.
 
+`State<T>` and `AnimatedState<T>` remain generic: numeric state values cross a boxed
+`Integer`, `Float`, or `Double` boundary. Adapting them with `state::get` or `() -> state.get()`
+unboxes into the drawing supplier. Primitive suppliers remove boxing from direct primitive
+calculations; they do not make generic animation state unboxed.
+
 **Deferred scope.** For layout properties driven by a bound state without recomposition, use
 `layout().deferred(...)` (§3).
 
@@ -454,7 +459,7 @@ Built-in slot keys: `Panel.CONTENT_SLOT`, `Button.CONTENT_SLOT`, `ScrollArea.CON
 
 ## 8. Drawing and custom elements
 
-Custom **primitives** extend `BasePrimitiveElement` and implement `measure(...)` plus
+Custom **primitives** extend `PrimitiveElement` and implement `measure(...)` plus
 `drawElement(IScreenContext, Bounds)`; the base wraps drawing with visibility/lifecycle and provides
 an empty `place`. `draw` is called every frame.
 
@@ -477,9 +482,9 @@ context.getPartialTicks(); context.getTicks();
 context.getFont(); context.getMc();
 ```
 
-Custom **composables** extend `BaseElement` and implement `IComposableElement.compose(ICompositionScope
+Custom **composables** extend `Element` and implement `IComposableElement.compose(ICompositionScope
 scope)` — build internal structure with `scope.e(...)`, bind internal state, register handlers, and
-expose your own `SlotKey`s plus a small setter API. Custom **containers** extend `BaseContainer` and
+expose your own `SlotKey`s plus a small setter API. Custom **containers** extend `Container` and
 implement `measure`/`place`. In all cases, `getBounds()` returns the last placed bounds.
 
 ---

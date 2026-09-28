@@ -13,3 +13,10 @@ For consumers of earlier framework prototypes, replace `scrollDelta()` with `scr
 Start with the [consumer API](Composable-UI-API), then the [framework reference](Composable-UI-Reference). The companion Molecule framework-demo branch provides a widget gallery and a working inventory screen.
 
 For standalone tree composition, use `ICompositionScope.root(tree)`. Use `AnimatedState.of(...)` or `AnimatedState.looping(...)` outside composition, and `IScreenSpriteWriter.stretch()`, `tiled()`, or `nineSlice(...)` when explicitly choosing sprite scaling.
+
+Custom composables extend `Element`, custom containers extend `Container`, and custom drawing
+elements extend `PrimitiveElement`. These replace the prototype base class names. Numeric and
+boolean drawing suppliers use `IntSupplier`, `DoubleSupplier`, and `BooleanSupplier`; replace
+boxed supplier declarations and use their `getAsInt()`, `getAsDouble()`, or `getAsBoolean()` methods.
+Object suppliers such as `Supplier<Component>` are unchanged. Construct list rows through
+`ListItem.builder(label)` and configure selection, hover, and colors before calling `build()`.
