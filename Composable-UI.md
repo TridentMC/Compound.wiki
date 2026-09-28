@@ -97,7 +97,15 @@ Mouse wheel events expose `scrollX()` and `scrollY()`. Navigation uses physical 
 
 Use scope animation factories such as `animateFloat`, `animateColor`, and the looping variants. Durations are milliseconds. Choose `Easing.STEP` for abrupt changes or an easing curve for interpolation. The scope registers animation ownership with the tree. For an animation cached in an element field, call `scope.retainAnimation(animation)` during its owning composition, including the initial pass. This keeps it alive across owner recompositions. Detaching disposes it; clear the cached field in `onDetached()` and create a fresh animation on remount. Use the tree scheduler shared by the scope.
 
-Carets and selection highlights compose rectangles. `CursorBlink` lets the text controls use step blinking or an easing curve through the same animation system. A frame colour change does not require rebuilding the control.
+Carets and selection highlights compose rectangles. Text controls expose `setCursorAnimation(intervalMillis, easing)` for step blinking or easing through the same animation system. A frame colour change does not require rebuilding the control.
+
+Outside composition, create an animation with `AnimatedState.of(...)` or `AnimatedState.looping(...)` and supply its scheduler. Dispose it when its owner is removed. `set(target)` ends looping and animates from the current value; `setImmediate(value)` resets a loop toward its original end endpoint. `get(partialTicks)` samples the easing curve without notifying observers.
+
+## Custom rendering and standalone trees
+
+Screens supply their composition scope automatically. To build a standalone tree, use `ICompositionScope.root(tree)` on an empty or reset `UITree`, with one scope for that composition.
+
+Use `IScreenSprite.of(identifier)` to respect vanilla GUI sprite metadata. For explicit scaling, obtain writers through `IScreenSpriteWriter.stretch()`, `tiled()`, or `nineSlice(left, right, top, bottom)`. Nine-slice borders use source pixels; both the source and destination must accommodate those borders. The concrete scope and sprite-writer implementations are internal.
 
 ## Inventory screens
 
@@ -119,8 +127,8 @@ For a complete menu and screen, see [Molecule's crate example](https://github.co
 
 ## Further reference
 
-- [Consumer API and available controls](https://github.com/TridentMC/Compound/blob/codex/composable-ui-26.3/compose/api-surface.md)
-- [Layout, custom elements, and architecture](https://github.com/TridentMC/Compound/blob/codex/composable-ui-26.3/compose/framework-reference.md)
-- [Migration from the old UI API](https://github.com/TridentMC/Compound/blob/codex/composable-ui-26.3/compose/migration-2.0.md)
+- [Consumer API and available controls](Composable-UI-API)
+- [Layout, custom elements, and architecture](Composable-UI-Reference)
+- [Migration from the old UI API](Composable-UI-Migration)
 
 Custom controls normally implement `IComposableElement` and combine existing primitives. Add a drawing primitive only when an existing one cannot express the rendering. Lists currently construct rows eagerly; large data sets may need application-level paging.
