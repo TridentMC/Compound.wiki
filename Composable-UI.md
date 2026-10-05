@@ -101,6 +101,10 @@ Carets and selection highlights compose rectangles. Text controls expose `setCur
 
 Outside composition, create an animation with `AnimatedState.of(...)` or `AnimatedState.looping(...)` and supply its scheduler. Dispose it when its owner is removed. `set(target)` ends looping and animates from the current value; `setImmediate(value)` resets a loop toward its original end endpoint. `get(partialTicks)` samples the easing curve without notifying observers.
 
+For visual-only frame animation, retain an `IAnimationTimeline` and typed `IAnimatedValue` in fields, attach the timeline with `useAnimationTimeline`, and sample values through `transform` or drawing suppliers. These reads do not trigger composition or measurement. See [frame timelines and transforms](Composable-UI-API#frame-timelines-and-visual-transforms) for ownership, pause, reset, speed, and retargeting.
+
+Text editors configure backgrounds, content insets, and alignment independently. See [text decoration and editing](Composable-UI-API#text-decoration-and-editing). Custom transformed controls convert world mouse coordinates with `toLocal`; [frame geometry and clipping](Composable-UI-Reference#frame-geometry-and-clipping) explains shared input geometry and the axis-aligned clipping restriction.
+
 ## Custom rendering and standalone trees
 
 Screens supply their composition scope automatically. To build a standalone tree, use `ICompositionScope.root(tree)` on an empty or reset `UITree`, with one scope for that composition.

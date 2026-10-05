@@ -199,6 +199,35 @@ the consumer doc; summary:
 
 ---
 
+## Frame geometry and clipping
+
+Each frame advances attached timelines, settles pending composition/layout work, runs `beforeGeometry` callbacks, then samples transform suppliers. Drawing, hit testing, and transformed debug outlines use the resulting `FrameGeometry` snapshot. Nested transforms compose as parent × child; each local transform scales and rotates around its pivot before translation. The pivot is measured from the element's untransformed top-left in GUI pixels. A visual transform leaves measured size and placed layout bounds unchanged.
+
+Use `beforeGeometry` to prepare render-only fields before any transform is sampled. Keep draw and transform suppliers read-only: state, layout, or transform mutations during drawing can desynchronise pixels and input from the sampled geometry. Structural and measured-size changes belong in input callbacks and state/layout bindings.
+
+Mouse event coordinates remain world GUI coordinates. Convert them through the configured element scope when implementing transformed controls:
+
+```java
+scope.e(new Stack(), stack -> {
+    stack.layout().fixedSize(80, 40);
+    stack.transform(() -> ITransform2D.rotation(Math.PI / 6, 40, 20));
+    stack.onClick(event -> {
+        var local = stack.toLocal(new WorldPoint(event.x(), event.y()));
+        if (local.isEmpty()) return false;
+        System.out.println(local.get().x() + ", " + local.get().y());
+        return true;
+    });
+});
+```
+
+Import `ITransform2D` and `WorldPoint` from `com.tridevmc.compound.ui.geometry.api`. `toLocal(double, double)` is also available. The result is `Optional<LocalPoint>`, measured from the element's top-left. Missing frame geometry or a singular transform, such as zero scale, returns an empty result. Hit testing inverse-maps the pointer and checks local bounds plus the effective clip. Conversion alone does not check containment.
+
+Clipping uses axis-aligned GPU scissors shared by rendering and hit testing. Nested clips intersect. A positive-layer overlay starts outside its ancestor's clip while retaining the ancestor transform. Translation and axis-aligned scaling can clip; a clipping node whose composed transform has rotation/off-axis terms throws `UnsupportedOperationException`. This includes rotation inherited by a clipped descendant. Rotated clipping needs a stencil backend and is unsupported. Text inputs clip their content, so rotating their subtree encounters this restriction.
+
+Transforms do not add antialiasing. Rotated edges and text can show aliasing with the current rendering backend; smooth antialiased output remains a quality limitation.
+
+---
+
 ## State management
 
 `State<T>` is the observable container (`State.of(initial)`): `get()`, `set(value)`, `update(fn)`,

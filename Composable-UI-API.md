@@ -197,6 +197,42 @@ current value. `setImmediate(value)` resets an active loop toward its original e
 Outside composition, use `AnimatedState.of(...)` or `AnimatedState.looping(...)` with an
 `AnimationScheduler`, and dispose the returned state when its owner is removed.
 
+### Frame timelines and visual transforms
+
+Use `IAnimationTimeline.create()` and `IAnimatedValue.create(...)` from `com.tridevmc.compound.ui.animation.api` for render-time animation. Keep them in screen or element fields so composition replays reuse them:
+
+```java
+private final IAnimationTimeline timeline = IAnimationTimeline.create();
+private final IAnimatedValue<Float> offset = IAnimatedValue.create(
+        timeline, 0f, Duration.ofMillis(250), Interpolators.FLOAT, Easing.EASE_IN_OUT);
+
+@Override
+protected void compose(ICompositionScope scope) {
+    scope.e(new Stack(), stack -> {
+        stack.layout().fixedSize(120, 40);
+        stack.useAnimationTimeline(timeline);
+        stack.onClick(event -> {
+            offset.target(offset.target() == 0f ? 24f : 0f);
+            return true;
+        });
+        stack.e(new Rect(0xFFFFFFFF), rect -> {
+            rect.layout().fixedSize(24, 24);
+            rect.transform(() -> ITransform2D.translation(offset.value(), 0));
+        });
+    });
+}
+```
+
+This screen fragment also uses `java.time.Duration`, `animation.Easing`, `animation.Interpolators`, and `geometry.api.ITransform2D` under the UI package. Sampling advances at render time without observable-state notifications, recomposition, or remeasurement. Use `AnimatedState` and layout bindings when measured dimensions must change.
+
+- Attach a timeline with `useAnimationTimeline` on its owning composition scope. Repeated attachment to the same node is deduplicated. Attaching it to a second live node throws `IllegalStateException`.
+- Detach freezes elapsed time. Reattachment resumes from that time without catching up for the detached interval. `pause()` and `resume()` control explicit pause separately.
+- `speed(double)` accepts a finite, strictly positive multiplier. `elapsedSeconds()` reads the clock; `phase(Duration)` gives periodic progress in `[0, 1)`. Periods and tween durations must be positive.
+- Timeline `reset()` returns elapsed time to zero and restores each tween's reset value, preserving speed and explicit pause.
+- `target(value)` retargets from the currently sampled value. Repeating the same target leaves the transition running. `immediate(value)` jumps to a value; tween `reset(value)` also changes the value restored by timeline reset. `timing(Duration, Easing)` changes timing; `isAnimating()` reports an unfinished transition.
+
+All element configurators expose `transform(Supplier<ITransform2D>)`, `beforeGeometry(Runnable)`, and `toLocal(...)`. A transform supplier is sampled once per frame after layout. `ITransform2D.of(x, y, radians, scaleX, scaleY, pivotX, pivotY)` scales, rotates around a local-pixel pivot, then translates. `rotation(radians, pivotX, pivotY)`, `translation(x, y)`, and `IDENTITY` cover simpler cases. Transforms affect visual geometry and hit testing; layout bounds stay unchanged. See [frame geometry and clipping](Composable-UI-Reference#frame-geometry-and-clipping) for restrictions.
+
 ### Deferred layout (advanced)
 
 Mutate layout properties in response to a bound state, re-run right before each layout pass:
@@ -385,9 +421,31 @@ fifteen-pixel-long thumb, including its disabled sprite when all content fits. B
 content and support wheel scrolling and dragging. The grippy thumb stays twelve pixels wide and fifteen pixels high in either direction; its horizontal track is seventeen pixels high.
 The gallery's Scrollbars tab shows both styles with overflowing and fitting content.
 
-Both text inputs accept `setCursorAnimation(milliseconds, easing)` for blink or fade timing.
+### Text decoration and editing
+
+`TextInput` and `TextArea` configure decoration separately from content geometry:
+
+```java
+var input = new TextInput("Name")
+        .setBordered(false)
+        .setContentInsets(new TextInsets(6, 2, 6, 2))
+        .setTextAlignment(Alignment.CENTER_LEFT);
+var area = new TextArea()
+        .setBackgroundVisible(false)
+        .setContentInsets(TextInsets.NONE)
+        .setTextAlignment(Alignment.TOP_LEFT);
+area.setValue("First line\nSecond line");
+```
+
+Import `TextInsets` from `com.tridevmc.compound.ui.text.api`. Its constructor takes nonnegative `left, top, right, bottom` pixel insets. `TextInput` defaults to `(4, 1, 4, 0)` and `CENTER_LEFT`; `TextArea` defaults to `(4, 4, 4, 4)` and `TOP_LEFT`. Insets define the content clip, caret/selection area, scrolling width, and multiline wrapping width. Hiding the background preserves those insets. `getContentBounds()` exposes the inset rectangle. Explicit `setTextAlignment` takes precedence over later `TextInput.setCentered` calls.
+
+Both accept `setBackground(Consumer<ICompositionScope>)` to compose custom decoration; setting it enables the background. Hide it with `TextInput.setBordered(false)` or `TextArea.setBackgroundVisible(false)`.
+
+Both use `text.core.api.ITextEditor` for validation, selection, insertion, deletion, and responder notifications. Absolute selection offsets and length limits use UTF-16 code units; relative movement uses Unicode code points, and truncation preserves surrogate pairs. Single-line construction, `setValue`, and insertion strip both CR and LF, so CRLF input creates no hidden line breaks. `TextInput.setValue` clears selection and moves the caret to the end; `TextArea.setValue` resets it to the start. Retain editor instances when selection should survive composition.
+
+Both accept `setCursorAnimation(milliseconds, easing)` for blink or fade timing.
 Use `Easing.STEP` for on/off blinking or `Easing.EASE_IN_OUT` for a fade. Carets and selection
-backgrounds are composed rectangles.
+backgrounds are composed rectangles; caret opacity reads retained `AnimatedState` during drawing without recomposition.
 
 `ProgressBar` follows vanilla's loading-screen appearance: a one-pixel outline with a solid
 fill inset by two pixels. The default fill and outline are white with a transparent interior.
